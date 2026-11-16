@@ -1,16 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import {
   Activity, AlertTriangle, ArrowUpRight, Bell, Building2, CarFront, CheckCheck,
-  ChevronDown, ClipboardCheck, Gauge, LogOut, Menu, MessageSquareText, Settings,
+  ClipboardCheck, Gauge, LogOut, Menu, MessageSquareText, Settings,
   ShieldCheck, Sparkles, Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { branches } from "@/services/mock/data";
 import type { Profile } from "@/types";
-import { logout } from "@/services/authService";
+import { getCurrentProfile, logout } from "@/services/authService";
+import { listBranches } from "@/services/branchService";
+import { useQuery } from "@tanstack/react-query";
 
 const navigation = [
   { label: "Dashboard", to: "/", icon: Gauge },
@@ -89,6 +90,10 @@ function SidebarContent({ activePath, onNavigate }: { activePath: string; onNavi
 
 export function AppShell({ profile }: { profile: Profile }) {
   const [branch, setBranch] = useState("all");
+  const branchQuery = useQuery({ queryKey: ["branches"], queryFn: listBranches });
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("autocare:branch", { detail: branch }));
+  }, [branch]);
   const activePath = useRouterState({ select: (router) => router.location.pathname });
   const firstName = profile.fullName.split(" ")[0] || "Team member";
   const initials = profile.fullName.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase();
@@ -123,7 +128,7 @@ export function AppShell({ profile }: { profile: Profile }) {
               <SelectTrigger aria-label="Select branch" className="h-9 w-[138px] border-transparent bg-muted/70 text-xs sm:w-[170px] sm:text-sm"><Building2 className="size-4 text-muted-foreground" /><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All branches</SelectItem>
-                {branches.map((item) => <SelectItem value={item.id} key={item.id}>{item.name}</SelectItem>)}
+                {branchQuery.data?.map((item) => <SelectItem value={item.id} key={item.id}>{item.name}</SelectItem>)}
               </SelectContent>
             </Select>
             <Button variant="ghost" size="icon" aria-label="Notifications" className="relative hidden sm:inline-flex"><Bell /><span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destructive ring-2 ring-card" /></Button>
@@ -140,10 +145,27 @@ export function AppShell({ profile }: { profile: Profile }) {
   );
 }
 
-export function SectionHeading({ title, description, aside }: { title: string; description: string; aside?: React.ReactNode }) {
+export function SectionHeading({ title, description, aside }: { title: string; description: string; aside?: ReactNode }) {
   return <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-[25px] font-semibold tracking-tight">{title}</h1><p className="mt-1 text-sm text-muted-foreground">{description}</p></div>{aside}</div>;
 }
 
 export function EmptyState({ title, description }: { title: string; description: string }) {
   return <div className="flex min-h-64 flex-col items-center justify-center px-5 text-center"><span className="mb-4 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground"><Sparkles className="size-5" /></span><h2 className="text-sm font-semibold">{title}</h2><p className="mt-1 max-w-sm text-sm leading-6 text-muted-foreground">{description}</p></div>;
+}
+
+export function ProtectedApp({ children }: { children: ReactNode }) {
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [checked, setChecked] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void getCurrentProfile().then((current) => {
+      if (!active) return;
+      setProfile(current);
+      setChecked(true);
+      if (!current) window.location.replace("/login");
+    });
+    return () => { active = false; };
+  }, []);
+  if (!checked || !profile) return <div className="flex min-h-[55vh] items-center justify-center"><div className="size-8 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-label="Loading account" /></div>;
+  return <AppShell profile={profile}>{children}</AppShell>;
 }

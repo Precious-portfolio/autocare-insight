@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Keep domain types in `src/types`, temporary mock rows in `src/services/mock`, and route-consumed data behind async service modules so the mock layer can later be replaced without changing pages.

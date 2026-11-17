@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState, type ReactNode, type SVGProps } from "react";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import {
   Activity, AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2,
@@ -22,7 +22,7 @@ export const alertsQuery = { queryKey: ["manager-alerts"], queryFn: listAlerts }
 const metricIcons = [MessageSquareText, CheckCircle2, AlertTriangle, Activity, ShieldCheck, BellIcon, ClipboardCheck, Sparkles] as const;
 const metricColors = ["text-primary", "text-positive", "text-serious", "text-uncertain", "text-mild", "text-moderate", "text-uncertain", "text-positive"] as const;
 
-function BellIcon(props: React.ComponentProps<"svg">) {
+function BellIcon(props: SVGProps<SVGSVGElement>) {
   return <AlertTriangle {...props} />;
 }
 
@@ -41,7 +41,7 @@ function MetricCard({ title, value, change, trend, icon: Icon, color }: {
   );
 }
 
-function ChartTitle({ title, subtitle, action }: { title: string; subtitle: string; action?: React.ReactNode }) {
+function ChartTitle({ title, subtitle, action }: { title: string; subtitle: string; action?: ReactNode }) {
   return <div className="flex items-start justify-between gap-2 px-5 pb-2 pt-5"><div><h2 className="text-sm font-semibold">{title}</h2><p className="mt-1 text-xs text-muted-foreground">{subtitle}</p></div>{action}</div>;
 }
 
@@ -63,9 +63,18 @@ function prettyStatus(status: string) {
 export function DashboardPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { data: stats } = useSuspenseQuery(dashboardQuery);
-  const { data: recent } = useSuspenseQuery(recentFeedbackQuery);
-  const { data: alerts } = useSuspenseQuery(alertsQuery);
+  const [branchId, setBranchId] = useState("all");
+  useEffect(() => {
+    const updateBranch = (event: Event) => {
+      const customEvent = event as CustomEvent<string>;
+      setBranchId(customEvent.detail || "all");
+    };
+    window.addEventListener("autocare:branch", updateBranch);
+    return () => window.removeEventListener("autocare:branch", updateBranch);
+  }, []);
+  const { data: stats } = useQuery({ queryKey: ["dashboard", branchId], queryFn: () => getDashboardData(branchId), initialData: branchId === "all" ? queryClient.getQueryData(dashboardQuery.queryKey) : undefined });
+  const { data: recent } = useQuery({ queryKey: ["recent-feedback", branchId], queryFn: () => listRecentFeedback(5, branchId), initialData: branchId === "all" ? queryClient.getQueryData(recentFeedbackQuery.queryKey) : undefined });
+  const { data: alerts } = useQuery({ queryKey: ["manager-alerts", branchId], queryFn: () => listAlerts(branchId), initialData: branchId === "all" ? queryClient.getQueryData(alertsQuery.queryKey) : undefined });
   const averageSeverity = useMemo(() => stats.averageSeverity.toFixed(1), [stats.averageSeverity]);
   const metrics = [
     { title: "Total feedback", value: stats.totalFeedback.toLocaleString(), change: "+12.8%", trend: "up" as const },

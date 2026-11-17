@@ -136,7 +136,7 @@ export function AppShell({ profile }: { profile: Profile }) {
             <div className="hidden text-right sm:block"><div className="text-xs font-semibold leading-4">{firstName}</div><div className="text-[10px] capitalize leading-4 text-muted-foreground">{profile.role.replaceAll("_", " ")}</div></div>
             <div aria-label={`${profile.fullName}, ${profile.role.replaceAll("_", " ")}`} className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{initials}</div>
             <Button variant="ghost" size="icon" aria-label="Sign out" title="Sign out" onClick={handleLogout} className="hidden sm:inline-flex"><LogOut /></Button>
-            <Button variant="ghost" size="icon" aria-label="Sign out" title="Sign out" onClick={handleLogout} className="sm:hidden"><ChevronDown /></Button>
+            <Button variant="ghost" size="icon" aria-label="Sign out" title="Sign out" onClick={handleLogout} className="sm:hidden"><LogOut /></Button>
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1600px] px-4 pb-10 pt-7 sm:px-6 lg:px-8"><Outlet /></main>

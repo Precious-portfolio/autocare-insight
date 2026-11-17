@@ -1,16 +1,21 @@
 import { branches, customers, feedback, serviceJobs } from "./mock/data";
 import type { DashboardData, Feedback, FeedbackStatus } from "@/types";
 
-export async function getDashboardData(): Promise<DashboardData> {
+export async function getDashboardData(branchId = "all"): Promise<DashboardData> {
+  const selectedBranch = branches.find((branch) => branch.id === branchId);
+  const factor = selectedBranch ? selectedBranch.feedbackCount / 284 : 1;
+  const total = selectedBranch ? selectedBranch.feedbackCount : 284;
+  const positive = selectedBranch ? Math.round(total * selectedBranch.positiveRate / 100) : 218;
+  const negative = selectedBranch ? Math.round(total * 0.148) : 42;
   return {
-    totalFeedback: 284,
-    positive: 218,
-    negative: 42,
-    averageSentiment: 78,
+    totalFeedback: total,
+    positive,
+    negative,
+    averageSentiment: selectedBranch ? Math.round(selectedBranch.averageScore * 20) : 78,
     averageSeverity: 1.4,
-    openAlerts: 8,
-    pendingReviews: 6,
-    readyToPost: 34,
+    openAlerts: selectedBranch ? Math.max(1, Math.round(8 * factor)) : 8,
+    pendingReviews: selectedBranch ? Math.max(1, Math.round(6 * factor)) : 6,
+    readyToPost: selectedBranch ? Math.max(1, Math.round(34 * factor)) : 34,
     trend: [
       { day: "Oct 21", feedback: 32, score: 70 }, { day: "Oct 23", feedback: 38, score: 73 },
       { day: "Oct 25", feedback: 35, score: 71 }, { day: "Oct 27", feedback: 46, score: 78 },
@@ -20,14 +25,14 @@ export async function getDashboardData(): Promise<DashboardData> {
       { day: "Nov 10", feedback: 64, score: 87 }, { day: "Nov 12", feedback: 74, score: 92 },
     ],
     sentimentDistribution: [
-      { name: "Positive", value: 218 }, { name: "Neutral", value: 24 }, { name: "Negative", value: 42 },
+      { name: "Positive", value: positive }, { name: "Neutral", value: selectedBranch ? Math.max(1, total - positive - negative) : 24 }, { name: "Negative", value: negative },
     ],
-    branches,
+    branches: selectedBranch ? [selectedBranch] : branches,
     statusOverview: [
-      { name: "Ready to post", value: 34, status: "ready_to_post" },
-      { name: "Private", value: 18, status: "private" },
-      { name: "Escalated", value: 8, status: "escalated" },
-      { name: "Human review", value: 6, status: "human_review" },
+      { name: "Ready to post", value: selectedBranch ? Math.max(1, Math.round(34 * factor)) : 34, status: "ready_to_post" },
+      { name: "Private", value: selectedBranch ? Math.max(1, Math.round(18 * factor)) : 18, status: "private" },
+      { name: "Escalated", value: selectedBranch ? Math.max(1, Math.round(8 * factor)) : 8, status: "escalated" },
+      { name: "Human review", value: selectedBranch ? Math.max(1, Math.round(6 * factor)) : 6, status: "human_review" },
     ],
   };
 }
@@ -36,8 +41,19 @@ export async function listFeedback(status?: FeedbackStatus): Promise<Feedback[]>
   return status ? feedback.filter((item) => item.status === status) : feedback;
 }
 
-export async function listRecentFeedback(limit = 5) {
-  return feedback.slice(0, limit).map((item) => ({
+export async function listFeedbackDetails(status?: FeedbackStatus, branchId = "all") {
+  return feedback
+    .filter((item) => (!status || item.status === status) && (branchId === "all" || item.branchId === branchId))
+    .map((item) => ({
+      ...item,
+      customer: customers.find((customer) => customer.id === item.customerId),
+      branch: branches.find((branch) => branch.id === item.branchId),
+      job: serviceJobs.find((job) => job.id === item.serviceJobId),
+    }));
+}
+
+export async function listRecentFeedback(limit = 5, branchId = "all") {
+  return feedback.filter((item) => branchId === "all" || item.branchId === branchId).slice(0, limit).map((item) => ({
     ...item,
     customer: customers.find((customer) => customer.id === item.customerId),
     branch: branches.find((branch) => branch.id === item.branchId),

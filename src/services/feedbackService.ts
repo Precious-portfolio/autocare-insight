@@ -1,6 +1,15 @@
 import { branches, customers, feedback, serviceJobs } from "./mock/data";
 import type { DashboardData, Feedback, FeedbackStatus } from "@/types";
 
+const trendData: DashboardData["trend"] = [
+  { day: "Oct 21", feedback: 32, score: 70 }, { day: "Oct 23", feedback: 38, score: 73 },
+  { day: "Oct 25", feedback: 35, score: 71 }, { day: "Oct 27", feedback: 46, score: 78 },
+  { day: "Oct 29", feedback: 41, score: 76 }, { day: "Oct 31", feedback: 52, score: 83 },
+  { day: "Nov 02", feedback: 48, score: 80 }, { day: "Nov 04", feedback: 61, score: 86 },
+  { day: "Nov 06", feedback: 54, score: 82 }, { day: "Nov 08", feedback: 68, score: 89 },
+  { day: "Nov 10", feedback: 64, score: 87 }, { day: "Nov 12", feedback: 74, score: 92 },
+];
+
 export async function getDashboardData(branchId = "all"): Promise<DashboardData> {
   const selectedBranch = branches.find((branch) => branch.id === branchId);
   const factor = selectedBranch ? selectedBranch.feedbackCount / 284 : 1;
@@ -16,14 +25,7 @@ export async function getDashboardData(branchId = "all"): Promise<DashboardData>
     openAlerts: selectedBranch ? Math.max(1, Math.round(8 * factor)) : 8,
     pendingReviews: selectedBranch ? Math.max(1, Math.round(6 * factor)) : 6,
     readyToPost: selectedBranch ? Math.max(1, Math.round(34 * factor)) : 34,
-    trend: [
-      { day: "Oct 21", feedback: 32, score: 70 }, { day: "Oct 23", feedback: 38, score: 73 },
-      { day: "Oct 25", feedback: 35, score: 71 }, { day: "Oct 27", feedback: 46, score: 78 },
-      { day: "Oct 29", feedback: 41, score: 76 }, { day: "Oct 31", feedback: 52, score: 83 },
-      { day: "Nov 02", feedback: 48, score: 80 }, { day: "Nov 04", feedback: 61, score: 86 },
-      { day: "Nov 06", feedback: 54, score: 82 }, { day: "Nov 08", feedback: 68, score: 89 },
-      { day: "Nov 10", feedback: 64, score: 87 }, { day: "Nov 12", feedback: 74, score: 92 },
-    ],
+    trend: selectedBranch ? trendData.map((point) => ({ ...point, feedback: Math.max(1, Math.round(point.feedback * factor)), score: Math.round(selectedBranch.averageScore * 20) })) : trendData,
     sentimentDistribution: [
       { name: "Positive", value: positive }, { name: "Neutral", value: selectedBranch ? Math.max(1, total - positive - negative) : 24 }, { name: "Negative", value: negative },
     ],

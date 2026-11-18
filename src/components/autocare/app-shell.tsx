@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Activity, AlertTriangle, ArrowUpRight, Bell, Building2, CarFront, CheckCheck,
   ClipboardCheck, Gauge, LogOut, Menu, MessageSquareText, Settings,
@@ -25,7 +25,7 @@ const navigation = [
   { label: "Settings", to: "/settings", icon: Settings },
 ] as const;
 
-function NavItems({ activePath, onNavigate }: { activePath: string; onNavigate?: () => void }) {
+function NavItems({ activePath, onNavigate }: { activePath: string; onNavigate?: (() => void) | undefined }) {
   return (
     <nav aria-label="Main navigation" className="space-y-1">
       {navigation.map(({ label, to, icon: Icon, ...item }) => {
@@ -65,7 +65,7 @@ function Brand() {
   );
 }
 
-function SidebarContent({ activePath, onNavigate }: { activePath: string; onNavigate?: () => void }) {
+function SidebarContent({ activePath, onNavigate }: { activePath: string; onNavigate?: (() => void) | undefined }) {
   return (
     <div className="flex h-full flex-col px-3 pb-4 pt-5">
       <div className="px-2 pb-8"><Brand /></div>
@@ -88,7 +88,7 @@ function SidebarContent({ activePath, onNavigate }: { activePath: string; onNavi
   );
 }
 
-export function AppShell({ profile }: { profile: Profile }) {
+export function AppShell({ profile, children }: { profile: Profile; children: ReactNode }) {
   const [branch, setBranch] = useState("all");
   const branchQuery = useQuery({ queryKey: ["branches"], queryFn: listBranches });
   useEffect(() => {
@@ -139,7 +139,7 @@ export function AppShell({ profile }: { profile: Profile }) {
             <Button variant="ghost" size="icon" aria-label="Sign out" title="Sign out" onClick={handleLogout} className="sm:hidden"><LogOut /></Button>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1600px] px-4 pb-10 pt-7 sm:px-6 lg:px-8"><Outlet /></main>
+        <main className="mx-auto w-full max-w-[1600px] px-4 pb-10 pt-7 sm:px-6 lg:px-8">{children}</main>
       </div>
     </div>
   );

@@ -10,33 +10,154 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BranchAnalyticsRouteImport } from './routes/branch-analytics'
+import { Route as CustomersRouteImport } from './routes/customers'
+import { Route as FeedbackRouteImport } from './routes/feedback'
+import { Route as HumanReviewRouteImport } from './routes/human-review'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as ManagerAlertsRouteImport } from './routes/manager-alerts'
+import { Route as NegativeQueueRouteImport } from './routes/negative-queue'
+import { Route as PositiveQueueRouteImport } from './routes/positive-queue'
+import { Route as SettingsRouteImport } from './routes/settings'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BranchAnalyticsRoute = BranchAnalyticsRouteImport.update({
+  id: '/branch-analytics',
+  path: '/branch-analytics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CustomersRoute = CustomersRouteImport.update({
+  id: '/customers',
+  path: '/customers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeedbackRoute = FeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HumanReviewRoute = HumanReviewRouteImport.update({
+  id: '/human-review',
+  path: '/human-review',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ManagerAlertsRoute = ManagerAlertsRouteImport.update({
+  id: '/manager-alerts',
+  path: '/manager-alerts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NegativeQueueRoute = NegativeQueueRouteImport.update({
+  id: '/negative-queue',
+  path: '/negative-queue',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PositiveQueueRoute = PositiveQueueRouteImport.update({
+  id: '/positive-queue',
+  path: '/positive-queue',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/branch-analytics': typeof BranchAnalyticsRoute
+  '/customers': typeof CustomersRoute
+  '/feedback': typeof FeedbackRoute
+  '/human-review': typeof HumanReviewRoute
+  '/login': typeof LoginRoute
+  '/manager-alerts': typeof ManagerAlertsRoute
+  '/negative-queue': typeof NegativeQueueRoute
+  '/positive-queue': typeof PositiveQueueRoute
+  '/settings': typeof SettingsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/branch-analytics': typeof BranchAnalyticsRoute
+  '/customers': typeof CustomersRoute
+  '/feedback': typeof FeedbackRoute
+  '/human-review': typeof HumanReviewRoute
+  '/login': typeof LoginRoute
+  '/manager-alerts': typeof ManagerAlertsRoute
+  '/negative-queue': typeof NegativeQueueRoute
+  '/positive-queue': typeof PositiveQueueRoute
+  '/settings': typeof SettingsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/branch-analytics': typeof BranchAnalyticsRoute
+  '/customers': typeof CustomersRoute
+  '/feedback': typeof FeedbackRoute
+  '/human-review': typeof HumanReviewRoute
+  '/login': typeof LoginRoute
+  '/manager-alerts': typeof ManagerAlertsRoute
+  '/negative-queue': typeof NegativeQueueRoute
+  '/positive-queue': typeof PositiveQueueRoute
+  '/settings': typeof SettingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/branch-analytics'
+    | '/customers'
+    | '/feedback'
+    | '/human-review'
+    | '/login'
+    | '/manager-alerts'
+    | '/negative-queue'
+    | '/positive-queue'
+    | '/settings'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/branch-analytics'
+    | '/customers'
+    | '/feedback'
+    | '/human-review'
+    | '/login'
+    | '/manager-alerts'
+    | '/negative-queue'
+    | '/positive-queue'
+    | '/settings'
+  id:
+    | '__root__'
+    | '/'
+    | '/branch-analytics'
+    | '/customers'
+    | '/feedback'
+    | '/human-review'
+    | '/login'
+    | '/manager-alerts'
+    | '/negative-queue'
+    | '/positive-queue'
+    | '/settings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BranchAnalyticsRoute: typeof BranchAnalyticsRoute
+  CustomersRoute: typeof CustomersRoute
+  FeedbackRoute: typeof FeedbackRoute
+  HumanReviewRoute: typeof HumanReviewRoute
+  LoginRoute: typeof LoginRoute
+  ManagerAlertsRoute: typeof ManagerAlertsRoute
+  NegativeQueueRoute: typeof NegativeQueueRoute
+  PositiveQueueRoute: typeof PositiveQueueRoute
+  SettingsRoute: typeof SettingsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +169,83 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/branch-analytics': {
+      id: '/branch-analytics'
+      path: '/branch-analytics'
+      fullPath: '/branch-analytics'
+      preLoaderRoute: typeof BranchAnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/customers': {
+      id: '/customers'
+      path: '/customers'
+      fullPath: '/customers'
+      preLoaderRoute: typeof CustomersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/feedback': {
+      id: '/feedback'
+      path: '/feedback'
+      fullPath: '/feedback'
+      preLoaderRoute: typeof FeedbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/human-review': {
+      id: '/human-review'
+      path: '/human-review'
+      fullPath: '/human-review'
+      preLoaderRoute: typeof HumanReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/manager-alerts': {
+      id: '/manager-alerts'
+      path: '/manager-alerts'
+      fullPath: '/manager-alerts'
+      preLoaderRoute: typeof ManagerAlertsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/negative-queue': {
+      id: '/negative-queue'
+      path: '/negative-queue'
+      fullPath: '/negative-queue'
+      preLoaderRoute: typeof NegativeQueueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/positive-queue': {
+      id: '/positive-queue'
+      path: '/positive-queue'
+      fullPath: '/positive-queue'
+      preLoaderRoute: typeof PositiveQueueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BranchAnalyticsRoute: BranchAnalyticsRoute,
+  CustomersRoute: CustomersRoute,
+  FeedbackRoute: FeedbackRoute,
+  HumanReviewRoute: HumanReviewRoute,
+  LoginRoute: LoginRoute,
+  ManagerAlertsRoute: ManagerAlertsRoute,
+  NegativeQueueRoute: NegativeQueueRoute,
+  PositiveQueueRoute: PositiveQueueRoute,
+  SettingsRoute: SettingsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

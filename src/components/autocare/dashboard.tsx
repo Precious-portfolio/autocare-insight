@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode, type SVGProps } from "react";
-import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import {
-  Activity, AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2,
+  Activity, AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, CheckCircle2,
   ClipboardCheck, MessageSquareText, Minus, RefreshCw, ShieldCheck, Sparkles,
+  type LucideIcon,
 } from "lucide-react";
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart,
@@ -19,17 +20,13 @@ export const dashboardQuery = { queryKey: ["dashboard"], queryFn: getDashboardDa
 export const recentFeedbackQuery = { queryKey: ["recent-feedback"], queryFn: () => listRecentFeedback(5) };
 export const alertsQuery = { queryKey: ["manager-alerts"], queryFn: listAlerts };
 
-const metricIcons = [MessageSquareText, CheckCircle2, AlertTriangle, Activity, ShieldCheck, BellIcon, ClipboardCheck, Sparkles] as const;
+const metricIcons: LucideIcon[] = [MessageSquareText, CheckCircle2, AlertTriangle, Activity, ShieldCheck, Bell, ClipboardCheck, Sparkles];
 const metricColors = ["text-primary", "text-positive", "text-serious", "text-uncertain", "text-mild", "text-moderate", "text-uncertain", "text-positive"] as const;
 
-function BellIcon(props: SVGProps<SVGSVGElement>) {
-  return <AlertTriangle {...props} />;
-}
-
-const sentimentColors = ["var(--color-positive)", "var(--color-mild)", "var(--color-serious)"];
+const sentimentColors = ["var(--positive)", "var(--mild)", "var(--serious)"];
 
 function MetricCard({ title, value, change, trend, icon: Icon, color }: {
-  title: string; value: string; change: string; trend: "up" | "down" | "flat"; icon: typeof Activity; color: string;
+  title: string; value: string; change: string; trend: "up" | "down" | "flat"; icon: LucideIcon; color: string;
 }) {
   const TrendIcon = trend === "up" ? ArrowUpRight : trend === "down" ? ArrowDownRight : Minus;
   return (
@@ -72,9 +69,19 @@ export function DashboardPage() {
     window.addEventListener("autocare:branch", updateBranch);
     return () => window.removeEventListener("autocare:branch", updateBranch);
   }, []);
-  const { data: stats } = useQuery({ queryKey: ["dashboard", branchId], queryFn: () => getDashboardData(branchId), initialData: branchId === "all" ? queryClient.getQueryData(dashboardQuery.queryKey) : undefined });
-  const { data: recent } = useQuery({ queryKey: ["recent-feedback", branchId], queryFn: () => listRecentFeedback(5, branchId), initialData: branchId === "all" ? queryClient.getQueryData(recentFeedbackQuery.queryKey) : undefined });
-  const { data: alerts } = useQuery({ queryKey: ["manager-alerts", branchId], queryFn: () => listAlerts(branchId), initialData: branchId === "all" ? queryClient.getQueryData(alertsQuery.queryKey) : undefined });
+  const statsQuery = useQuery({ queryKey: ["dashboard", branchId], queryFn: () => getDashboardData(branchId) });
+  const recentQuery = useQuery({ queryKey: ["recent-feedback", branchId], queryFn: () => listRecentFeedback(5, branchId) });
+  const alertsQueryState = useQuery({ queryKey: ["manager-alerts", branchId], queryFn: () => listAlerts(branchId) });
+  const stats = statsQuery.data;
+  const recent = recentQuery.data;
+  const alerts = alertsQueryState.data;
+  if (!stats || !recent || !alerts) {
+    if (statsQuery.error || recentQuery.error || alertsQueryState.error) {
+      const error = statsQuery.error ?? recentQuery.error ?? alertsQueryState.error;
+      return <DashboardError error={error instanceof Error ? error : new Error("Please try again.")} reset={() => { void queryClient.invalidateQueries(); }} />;
+    }
+    return <div className="space-y-4" aria-label="Loading dashboard"><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{Array.from({ length: 8 }, (_, index) => <div key={index} className="h-28 animate-pulse rounded-md bg-muted" />)}</div><div className="grid gap-4 xl:grid-cols-2"><div className="h-72 animate-pulse rounded-md bg-muted" /><div className="h-72 animate-pulse rounded-md bg-muted" /></div></div>;
+  }
   const averageSeverity = useMemo(() => stats.averageSeverity.toFixed(1), [stats.averageSeverity]);
   const metrics = [
     { title: "Total feedback", value: stats.totalFeedback.toLocaleString(), change: "+12.8%", trend: "up" as const },
@@ -108,13 +115,13 @@ export function DashboardPage() {
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={stats.trend} margin={{ top: 12, right: 8, bottom: 0, left: -18 }}>
                 <defs><linearGradient id="volumeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.16} /><stop offset="100%" stopColor="var(--color-primary)" stopOpacity={0} /></linearGradient></defs>
-                <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "var(--color-muted-foreground)" }} interval={2} />
-                <YAxis yAxisId="volume" tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "var(--color-muted-foreground)" }} />
+                <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} interval={2} />
+                <YAxis yAxisId="volume" tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
                 <YAxis yAxisId="score" orientation="right" domain={[50, 100]} hide />
-                <Tooltip contentStyle={{ borderRadius: 6, borderColor: "var(--color-border)", fontSize: 12 }} />
-                <Area yAxisId="volume" type="monotone" dataKey="feedback" name="Reviews" stroke="var(--color-primary)" strokeWidth={2} fill="url(#volumeFill)" />
-                <Area yAxisId="score" type="monotone" dataKey="score" name="Sentiment" stroke="var(--color-positive)" strokeWidth={2} fill="none" strokeDasharray="5 4" />
+                <Tooltip contentStyle={{ borderRadius: 6, borderColor: "var(--border)", fontSize: 12 }} />
+                <Area yAxisId="volume" type="monotone" dataKey="feedback" name="Reviews" stroke="var(--primary)" strokeWidth={2} fill="url(#volumeFill)" />
+                <Area yAxisId="score" type="monotone" dataKey="score" name="Sentiment" stroke="var(--positive)" strokeWidth={2} fill="none" strokeDasharray="5 4" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -126,7 +133,7 @@ export function DashboardPage() {
           <div className="grid grid-cols-[minmax(0,1fr)_130px] items-center gap-2 px-4 pb-5 pt-1 sm:grid-cols-[minmax(0,1fr)_150px]">
             <div className="h-[210px] min-w-0">
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart><Pie data={stats.sentimentDistribution} dataKey="value" nameKey="name" innerRadius={60} outerRadius={83} paddingAngle={3} stroke="none">{stats.sentimentDistribution.map((entry, index) => <Cell key={entry.name} fill={sentimentColors[index] ?? "var(--color-muted)"} />)}</Pie><Tooltip contentStyle={{ borderRadius: 6, borderColor: "var(--color-border)", fontSize: 12 }} /></PieChart>
+                <PieChart><Pie data={stats.sentimentDistribution} dataKey="value" nameKey="name" innerRadius={60} outerRadius={83} paddingAngle={3} stroke="none">{stats.sentimentDistribution.map((entry, index) => <Cell key={entry.name} fill={sentimentColors[index] ?? "var(--muted)"} />)}</Pie><Tooltip contentStyle={{ borderRadius: 6, borderColor: "var(--border)", fontSize: 12 }} /></PieChart>
               </ResponsiveContainer>
             </div>
             <div className="space-y-5">
@@ -141,7 +148,7 @@ export function DashboardPage() {
         <Card className="min-w-0 rounded-md border-border/80 shadow-none xl:col-span-7">
           <ChartTitle title="Branch comparison" subtitle="Review score and positive feedback rate" action={<Button variant="ghost" size="sm" className="h-7 px-2 text-xs">View analytics <ArrowRight className="size-3.5" /></Button>} />
           <div className="h-[218px] px-3 pb-3">
-            <ResponsiveContainer width="100%" height="100%"><BarChart data={stats.branches} margin={{ top: 18, right: 8, bottom: 0, left: -12 }} barGap={5}><CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" vertical={false} /><XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }} /><YAxis domain={[0, 100]} tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "var(--color-muted-foreground)" }} /><Tooltip contentStyle={{ borderRadius: 6, borderColor: "var(--color-border)", fontSize: 12 }} /><Bar dataKey="positiveRate" name="Positive feedback %" fill="var(--color-primary)" radius={[3, 3, 0, 0]} maxBarSize={28} /><Bar dataKey={(entry: { averageScore: number }) => entry.averageScore * 20} name="Review score %" fill="var(--color-chart-2)" radius={[3, 3, 0, 0]} maxBarSize={28} /></BarChart></ResponsiveContainer>
+                <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} /><XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} /><YAxis domain={[0, 100]} tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} /><Tooltip contentStyle={{ borderRadius: 6, borderColor: "var(--border)", fontSize: 12 }} /><Bar dataKey="positiveRate" name="Positive feedback %" fill="var(--primary)" radius={[3, 3, 0, 0]} maxBarSize={28} /><Bar dataKey={(entry: { averageScore: number }) => entry.averageScore * 20} name="Review score %" fill="var(--chart-2)" radius={[3, 3, 0, 0]} maxBarSize={28} />
           </div>
         </Card>
         <Card className="min-w-0 rounded-md border-border/80 shadow-none xl:col-span-5">

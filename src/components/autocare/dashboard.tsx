@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import {
@@ -82,7 +82,7 @@ export function DashboardPage() {
     }
     return <div className="space-y-4" aria-label="Loading dashboard"><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{Array.from({ length: 8 }, (_, index) => <div key={index} className="h-28 animate-pulse rounded-md bg-muted" />)}</div><div className="grid gap-4 xl:grid-cols-2"><div className="h-72 animate-pulse rounded-md bg-muted" /><div className="h-72 animate-pulse rounded-md bg-muted" /></div></div>;
   }
-  const averageSeverity = useMemo(() => stats.averageSeverity.toFixed(1), [stats.averageSeverity]);
+  const averageSeverity = stats.averageSeverity.toFixed(1);
   const metrics = [
     { title: "Total feedback", value: stats.totalFeedback.toLocaleString(), change: "+12.8%", trend: "up" as const },
     { title: "Positive", value: stats.positive.toLocaleString(), change: "+8.4%", trend: "up" as const },

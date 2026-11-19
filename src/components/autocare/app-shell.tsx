@@ -92,6 +92,11 @@ export function AppShell({ profile, children }: { profile: Profile; children: Re
   const [branch, setBranch] = useState("all");
   const branchQuery = useQuery({ queryKey: ["branches"], queryFn: listBranches });
   useEffect(() => {
+    const savedBranch = window.sessionStorage.getItem("autocare-insight-branch");
+    if (savedBranch) setBranch(savedBranch);
+  }, []);
+  useEffect(() => {
+    window.sessionStorage.setItem("autocare-insight-branch", branch);
     window.dispatchEvent(new CustomEvent("autocare:branch", { detail: branch }));
   }, [branch]);
   const activePath = useRouterState({ select: (router) => router.location.pathname });

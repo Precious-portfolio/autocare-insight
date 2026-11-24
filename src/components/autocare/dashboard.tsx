@@ -148,8 +148,17 @@ export function DashboardPage() {
         <Card className="min-w-0 rounded-md border-border/80 shadow-none xl:col-span-7">
           <ChartTitle title="Branch comparison" subtitle="Review score and positive feedback rate" action={<Button variant="ghost" size="sm" className="h-7 px-2 text-xs">View analytics <ArrowRight className="size-3.5" /></Button>} />
           <div className="h-[218px] px-3 pb-3">
-                <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} /><XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} /><YAxis domain={[0, 100]} tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} /><Tooltip contentStyle={{ borderRadius: 6, borderColor: "var(--border)", fontSize: 12 }} /><Bar dataKey="positiveRate" name="Positive feedback %" fill="var(--primary)" radius={[3, 3, 0, 0]} maxBarSize={28} /><Bar dataKey={(entry: { averageScore: number }) => entry.averageScore * 20} name="Review score %" fill="var(--chart-2)" radius={[3, 3, 0, 0]} maxBarSize={28} />
-          </div>
+  <ResponsiveContainer width="100%" height="100%">
+    <BarChart data={stats.branches} margin={{ top: 12, right: 8, bottom: 0, left: -18 }}>
+      <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+      <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} />
+      <YAxis domain={[0, 100]} tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+      <Tooltip contentStyle={{ borderRadius: 6, borderColor: "var(--border)", fontSize: 12 }} />
+      <Bar dataKey="positiveRate" name="Positive feedback %" fill="var(--primary)" radius={[3, 3, 0, 0]} maxBarSize={28} />
+      <Bar dataKey={(entry: { averageScore: number }) => entry.averageScore * 20} name="Review score %" fill="var(--chart-2)" radius={[3, 3, 0, 0]} maxBarSize={28} />
+    </BarChart>
+  </ResponsiveContainer>
+</div>
         </Card>
         <Card className="min-w-0 rounded-md border-border/80 shadow-none xl:col-span-5">
           <ChartTitle title="Feedback status" subtitle="Where feedback stands across your queues" />

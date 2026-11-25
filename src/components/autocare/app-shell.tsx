@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-  Activity, AlertTriangle, ArrowUpRight, Bell, Building2, CarFront, CheckCheck,
+  Activity, AlertTriangle, Bell, Building2, CarFront, CheckCheck,
   ClipboardCheck, Gauge, LogOut, Menu, MessageSquareText, Settings,
   ShieldCheck, Sparkles, Users,
 } from "lucide-react";
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { Profile } from "@/types";
 import { getCurrentProfile, logout } from "@/services/authService";
 import { listBranches } from "@/services/branchService";
+import { getNavCounts } from "@/services/countService";
 import { useQuery } from "@tanstack/react-query";
 
 const navigation = [
@@ -18,18 +19,20 @@ const navigation = [
   { label: "Feedback", to: "/feedback", icon: MessageSquareText },
   { label: "Positive Queue", to: "/positive-queue", icon: CheckCheck },
   { label: "Negative Queue", to: "/negative-queue", icon: AlertTriangle },
-  { label: "Manager Alerts", to: "/manager-alerts", icon: Bell, count: 8 },
-  { label: "Human Review", to: "/human-review", icon: ClipboardCheck, count: 6 },
+  { label: "Manager Alerts", to: "/manager-alerts", icon: Bell },
+  { label: "Human Review", to: "/human-review", icon: ClipboardCheck },
   { label: "Branch Analytics", to: "/branch-analytics", icon: Activity },
   { label: "Customers", to: "/customers", icon: Users },
   { label: "Settings", to: "/settings", icon: Settings },
 ] as const;
 
 function NavItems({ activePath, onNavigate }: { activePath: string; onNavigate?: (() => void) | undefined }) {
+  const counts = useQuery({ queryKey: ["nav-counts"], queryFn: getNavCounts, refetchInterval: 30000 }).data;
   return (
     <nav aria-label="Main navigation" className="space-y-1">
-      {navigation.map(({ label, to, icon: Icon, ...item }) => {
+      {navigation.map(({ label, to, icon: Icon }) => {
         const active = activePath === to || (to !== "/" && activePath.startsWith(to));
+        const count = to === "/manager-alerts" ? counts?.alerts : to === "/human-review" ? counts?.reviews : undefined;
         return (
           <Link
             key={to}
@@ -41,8 +44,8 @@ function NavItems({ activePath, onNavigate }: { activePath: string; onNavigate?:
               <Icon className="size-[17px] shrink-0" strokeWidth={1.8} />
               <span className="truncate">{label}</span>
             </span>
-            {"count" in item && item.count ? (
-              <span className="rounded bg-sidebar px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-sidebar-muted">{item.count}</span>
+            {count ? (
+              <span className="rounded bg-sidebar px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-sidebar-muted">{count}</span>
             ) : null}
           </Link>
         );
@@ -66,6 +69,7 @@ function Brand() {
 }
 
 function SidebarContent({ activePath, onNavigate }: { activePath: string; onNavigate?: (() => void) | undefined }) {
+  const health = useQuery({ queryKey: ["nav-counts"], queryFn: getNavCounts, refetchInterval: 30000 }).data?.health ?? null;
   return (
     <div className="flex h-full flex-col px-3 pb-4 pt-5">
       <div className="px-2 pb-8"><Brand /></div>
@@ -75,10 +79,9 @@ function SidebarContent({ activePath, onNavigate }: { activePath: string; onNavi
         <div className="rounded-md border border-sidebar-border bg-sidebar-accent/50 p-3">
           <div className="flex items-center gap-2 text-xs font-medium text-sidebar-foreground"><ShieldCheck className="size-4 text-sidebar-primary" /> Reputation health</div>
           <div className="mt-3 flex items-end justify-between">
-            <span className="text-[26px] font-semibold leading-none text-sidebar-foreground">86<span className="text-sm font-normal text-sidebar-muted">/100</span></span>
-            <span className="flex items-center gap-1 text-[11px] text-positive"><ArrowUpRight className="size-3.5" /> 4.8%</span>
+            <span className="text-[26px] font-semibold leading-none text-sidebar-foreground">{health ?? "–"}<span className="text-sm font-normal text-sidebar-muted">/100</span></span>
           </div>
-          <div className="mt-3 h-1.5 rounded-full bg-sidebar"><div className="h-full w-[86%] rounded-full bg-sidebar-primary" /></div>
+          <div className="mt-3 h-1.5 rounded-full bg-sidebar"><div className="h-full rounded-full bg-sidebar-primary" style={{ width: `${health ?? 0}%` }} /></div>
         </div>
         <div className="mt-4 flex items-center gap-2 border-t border-sidebar-border px-2 pt-4 text-[11px] text-sidebar-muted">
           <Building2 className="size-3.5" /> Apex AutoCare Group

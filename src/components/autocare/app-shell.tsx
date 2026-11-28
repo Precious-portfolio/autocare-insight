@@ -3,7 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Activity, AlertTriangle, Bell, Building2, CarFront, CheckCheck,
   ClipboardCheck, Gauge, LogOut, Menu, MessageSquareText, Settings,
-  ShieldCheck, Sparkles, Users,
+  ShieldCheck, Sparkles, Users, Play,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -24,6 +24,7 @@ const navigation = [
   { label: "Branch Analytics", to: "/branch-analytics", icon: Activity },
   { label: "Customers", to: "/customers", icon: Users },
   { label: "Settings", to: "/settings", icon: Settings },
+    { label: "Service Jobs", to: "/demo", icon: Play },
 ] as const;
 
 function NavItems({ activePath, onNavigate }: { activePath: string; onNavigate?: (() => void) | undefined }) {

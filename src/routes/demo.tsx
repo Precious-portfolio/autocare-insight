@@ -9,7 +9,7 @@ import {
 } from "@/services/demoService";
 
 export const Route = createFileRoute("/demo")({
-  head: () => routeHead("Demo", "Mark service jobs complete to start the feedback workflow."),
+  head: () => routeHead("Service jobs", "Mark service jobs complete to start the feedback workflow."),
   component: DemoRoute,
 });
 
@@ -65,7 +65,7 @@ function DemoPage() {
 
   return (
     <div>
-      <SectionHeading title="Demo" description="Mark a job complete to start the feedback workflow." />
+      <SectionHeading title="Service Jobs" description="Mark a job complete to start the feedback workflow." />
       {notice && <div role="status" className="mb-4 rounded-md border bg-muted/50 px-4 py-3 text-sm">{notice}</div>}
       {error && (
         <div role="alert" className="mb-4 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm">

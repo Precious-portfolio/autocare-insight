@@ -6,7 +6,7 @@
 
 An independent portfolio project by **Amaka Precious Emelike**. It is a fictional business with fictional data. It has not been used commercially.
 
-[Watch the 2-minute demo](https://drive.google.com/file/d/1Shh_SR_9TuNO6Zwx6x9flioNvS3IK2XE/view?usp=drive_link) | [Live app](https://apex-autocare-insight.lovable.app)
+[Watch the 3-minute demo](https://drive.google.com/file/d/1Shh_SR_9TuNO6Zwx6x9flioNvS3IK2XE/view?usp=drive_link) | [Live app](https://apex-autocare-insight.lovable.app)
 
 ## Problem
 

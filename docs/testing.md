@@ -11,10 +11,10 @@ All results below come from runs against the deployed system: Lovable (published
 | Test ID | Scenario | Expected Result | Actual Result | Status | Evidence |
 |---|---|---|---|---|---|
 | TC01 | Job completion creates a feedback request | One request and a hashed token per completed job | Request created, link generated | Pass | `link-generated.png` |
-| TC02 | Duplicate job completion | No second request; `skipped_duplicate` logged | Still one request; duplicate logged | Pass | WF1 test run |
-| TC03 | Positive feedback | `ready_to_post`, no draft, no alert | As expected | Pass | `09-test-results.png` |
-| TC04 | First-time mild negative | `private`, 1 draft, 0 alerts | As expected | Pass | `09-test-results.png` |
-| TC05 | Severe negative | `private`, urgent, 1 draft, 1 alert | As expected | Pass | `09-test-results.png` |
+| TC02 | Duplicate job completion | No second request; `skipped_duplicate` logged | Still one request; duplicate logged | Pass | `duplicate-job-completion.png` |
+| TC03 | Positive feedback | `ready_to_post`, no draft, no alert | As expected | Pass | `positive-feedback.png` |
+| TC04 | First-time mild negative | `private`, 1 draft, 0 alerts | As expected | Pass | `mild-negative.png` |
+| TC05 | Severe negative | `private`, urgent, 1 draft, 1 alert | As expected | Pass | `severe-negative.png` |
 | TC06 | Repeat negative customer | `escalated`, urgent, 1 draft, 1 alert, reason "1 previous" | As expected | Pass | `09-test-results.png`, `09b-escalation-reasons.png` |
 | TC07 | Uncertain feedback | `human_review`, 1 review record | As expected | Pass | `09-test-results.png` |
 | TC08 | Invalid AI output | Rejected, `is_valid=false`, sent to human review | Rejected, `needs_review` | Pass | `13-tc08.png` |

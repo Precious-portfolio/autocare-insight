@@ -17,7 +17,7 @@ All results below come from runs against the deployed system: Lovable (published
 | TC05 | Severe negative | `private`, urgent, 1 draft, 1 alert | As expected | Pass | `severe-negative.png` |
 | TC06 | Repeat negative customer | `escalated`, urgent, 1 draft, 1 alert, reason "1 previous" | As expected | Pass | `repeat-negative.png`, `repeat-negative2.png` |
 | TC07 | Uncertain feedback | `human_review`, 1 review record | As expected | Pass | `human-review.png` |
-| TC08 | Invalid AI output | Rejected, `is_valid=false`, sent to human review | Rejected, `needs_review` | Pass | `invalid-output1.png` |
+| TC08 | Invalid AI output | Rejected, `is_valid=false`, sent to human review | Rejected, `needs_review` | Pass | `invalid-output1.png` | `invalid-output2.png`
 | TC09 | AI or processing failure | Failure logged, feedback kept, then recovered | Failure logged, feedback kept, recovered by the retry sweep | Pass | `14-tc09-failure-logged.png`, `14b-tc09-recovered.png` |
 | TC10 | Notification failure | Failure recorded | Failed `manager_notified` events logged | Pass | `15-tc10-notification-failed.png` |
 | TC11 | Branch managers cannot see other branches | Only own branch data | Northside and Riverside managers saw only their own branch | Pass | `17-tc11-northside.png`, `17-tc11-riverside.png` |

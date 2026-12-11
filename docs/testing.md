@@ -22,8 +22,8 @@ All results below come from runs against the deployed system: Lovable (published
 | TC10 | Notification failure | Failure recorded | Failed `manager_notified` events logged | Pass | `15-tc10-notification-failed.png` |
 | TC11 | Branch managers cannot see other branches | Only own branch data | Northside and Riverside managers saw only their own branch | Pass | `17-tc11-northside.png`, `17-tc11-riverside.png` |
 | TC12 | Public cannot read private records | Rejected, no rows | 401 on `feedback`, `customers`, `manager_alerts` | Pass | `18-tc12-public-denied.png` |
-| TC13 | Expired token rejected | 410 `link_expired` | 410 returned | Pass | Phase 4C run |
-| TC14 | Duplicate submission blocked | 409 `already_submitted` | 409 returned | Pass | Phase 4C run |
+| TC13 | Expired token rejected | 410 `link_expired` | 410 returned | Pass | `16b-tc13-expired` |
+| TC14 | Duplicate submission blocked | 409 `already_submitted` | 409 returned | Pass | `i6-tc14-duplicate` |
 | TC15 | Invalid webhook secret rejected | 403 | 403 returned | Pass | `16c-tc15-403.png` |
 
 ## Bugs found during testing

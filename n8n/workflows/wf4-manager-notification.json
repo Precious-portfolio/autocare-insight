@@ -1,0 +1,647 @@
+{
+  "name": "WF4 - Manager Notifications",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "notify-manager",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "314bc066-44a5-487e-a076-be77b7d40068",
+      "name": "Webhook",
+      "webhookId": "d67a88d3-54f3-4e7b-afd8-2baacddbe3be",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "doi0B6nW6Vrp00Kk",
+          "name": "Autocare Webhook Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || {};\nconst uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nif (!uuid.test(b.alert_id || '') || typeof b.idempotency_key !== 'string' || !b.idempotency_key) {\n  throw new Error('Invalid payload');\n}\nreturn [{ json: { alert_id: b.alert_id, idempotency_key: b.idempotency_key } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "b7aff99b-30c8-4d0a-9a35-11992327afc3",
+      "name": "Validate Input"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "getAll",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "manager_alerts",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.alert_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "cc06ed3b-e4ea-4179-8b6a-291e0c881c39",
+      "name": "Get Alert",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "fdd938a7-26b0-4231-8179-0b49e4d184c1",
+              "leftValue": "={{ !!$json.id && $json.delivery_status === 'not_sent' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "3ea6d926-20ba-43fd-a426-248f4e102611",
+      "name": "Not Yet Notified?"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "workflow_events",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "workflow_name",
+              "fieldValue": "WF4 - Manager Notifications"
+            },
+            {
+              "fieldId": "event_type",
+              "fieldValue": "manager_notification"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "skipped_duplicate"
+            },
+            {
+              "fieldId": "entity_type",
+              "fieldValue": "manager_alert"
+            },
+            {
+              "fieldId": "entity_id",
+              "fieldValue": "={{ $('Validate Input').first().json.alert_id }}"
+            },
+            {
+              "fieldId": "idempotency_key",
+              "fieldValue": "={{ $('Validate Input').first().json.idempotency_key }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        896,
+        96
+      ],
+      "id": "26117142-e00e-409d-ad25-09c8ff2c0780",
+      "name": "Log Duplicate",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "getAll",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "profiles",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "organisation_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Get Alert').first().json.organisation_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "4a82a346-9fe1-4223-a21e-edf18d7c2638",
+      "name": "Get Staff",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const al = $('Get Alert').first().json;\nconst staff = $('Get Staff').all().map(i => i.json).filter(p => p.id);\nconst recipients = staff.filter(p => ['admin','manager'].includes(p.role) ||\n  (p.role === 'branch_manager' && p.branch_id === al.branch_id));\nconst targets = recipients.filter(p => p.notify_whatsapp && p.whatsapp_phone);\nconst WHATSAPP_ENABLED = true; // set true only after the WhatsApp node is configured\nconst label = al.alert_type === 'repeat_negative' ? 'REPEAT NEGATIVE CUSTOMER'\n  : al.alert_type === 'severe_complaint' ? 'SEVERE COMPLAINT' : 'UNRESOLVED COMPLAINT';\nreturn [{ json: {\n  alert_id: al.id, organisation_id: al.organisation_id,\n  idempotency_key: $('Validate Input').first().json.idempotency_key,\n  recipients: recipients.map(p => p.full_name),\n  whatsapp_enabled: WHATSAPP_ENABLED && targets.length > 0,\n  phone: targets.length ? targets[0].whatsapp_phone.replace('+', '') : null,\n  message: `${label}: ${al.reason} Open AutoCare Insight to acknowledge.`\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "dd53c16c-9c04-424b-a079-c82bb69c0277",
+      "name": "Build Notification"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "8a7071a8-e190-420f-948b-686ef9f99972",
+              "leftValue": "={{ $json.whatsapp_enabled }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1344,
+        -96
+      ],
+      "id": "5b2931eb-fcc0-4507-a9af-97312eaf7dc2",
+      "name": "Whatsapp Enabled?"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "update",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "manager_alerts",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.alert_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "delivery_status",
+              "fieldValue": "simulated"
+            },
+            {
+              "fieldId": "delivered_at",
+              "fieldValue": "={{ $now.toISO() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        96
+      ],
+      "id": "af3ca14a-fc35-4ff8-9184-05f05293757b",
+      "name": "Mark Simulated",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "workflow_events",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "organisation_id",
+              "fieldValue": "={{ $('Build Notification').first().json.organisation_id }}"
+            },
+            {
+              "fieldId": "workflow_name",
+              "fieldValue": "WF4 - Manager Notifications"
+            },
+            {
+              "fieldId": "event_type",
+              "fieldValue": "manager_notified"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "={{ $json.delivery_status === 'failed' ? 'failed' : 'succeeded' }}"
+            },
+            {
+              "fieldId": "entity_type",
+              "fieldValue": "manager_alert"
+            },
+            {
+              "fieldId": "entity_id",
+              "fieldValue": "={{ $('Build Notification').first().json.alert_id }}"
+            },
+            {
+              "fieldId": "idempotency_key",
+              "fieldValue": "={{ $('Build Notification').first().json.idempotency_key }}"
+            },
+            {
+              "fieldId": "payload",
+              "fieldValue": "={{ { delivery: $json.delivery_status, recipients: $('Build Notification').first().json.recipients } }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        -96
+      ],
+      "id": "5e289a73-873b-46b7-9b81-354a7855406e",
+      "name": "Log Notification",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1286809787856479",
+        "recipientPhoneNumber": "={{ $json.phone }}",
+        "textBody": "={{ $json.message }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1568,
+        -192
+      ],
+      "id": "1c97d211-1489-45d8-b213-ed66499f5999",
+      "name": "Send Whatsapp",
+      "webhookId": "b2c18250-8e4c-46bf-a81e-c2d8c3c5032e",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "sCfo1WpWydDqVPCx",
+          "name": "WhatsApp account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "update",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "manager_alerts",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Build Notification').first().json.alert_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "delivery_status",
+              "fieldValue": "failed"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        -96
+      ],
+      "id": "179bdbb3-bca1-440a-8d18-11ef05af8322",
+      "name": "Mark Failed",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "update",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "manager_alerts",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Build Notification').first().json.alert_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "delivery_status",
+              "fieldValue": "sent"
+            },
+            {
+              "fieldId": "delivered_at",
+              "fieldValue": "={{ $now.toISO() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        -288
+      ],
+      "id": "c041e53f-0669-4f1d-ab79-8ea40653bfd1",
+      "name": "Mark Sent",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "only1precy.app.n8n.cloud",
+            "user-agent": "n8n",
+            "content-length": "115",
+            "accept": "application/json,text/html,application/xhtml+xml,application/xml,text/*;q=0.9, image/*;q=0.8, */*;q=0.7",
+            "accept-encoding": "gzip, br",
+            "cdn-loop": "cloudflare; loops=1; subreqs=1",
+            "cf-connecting-ip": "4.182.212.136",
+            "cf-ew-via": "15",
+            "cf-ipcountry": "DE",
+            "cf-ray": "a62501373ab2a640-FRA",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "cf-worker": "n8n.cloud",
+            "content-type": "application/json",
+            "x-forwarded-for": "4.182.212.136, 104.22.123.10",
+            "x-forwarded-host": "only1precy.app.n8n.cloud",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "traefik-prod-users-gwc-4-6fdcf8f7db-xcvvl",
+            "x-is-trusted": "yes",
+            "x-real-ip": "4.182.212.136",
+            "x-webhook-secret": "bhiYm0ZOpcE9IGJHstazR5nXxT2rNeB3q8VSlKjC"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "alert_id": "759d099c-4f7c-4b98-a366-b289eca13e84",
+            "idempotency_key": "notify-759d099c-4f7c-4b98-a366-b289eca13e84"
+          },
+          "webhookUrl": "https://only1precy.app.n8n.cloud/webhook/notify-manager",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Input": {
+      "main": [
+        [
+          {
+            "node": "Get Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Alert": {
+      "main": [
+        [
+          {
+            "node": "Not Yet Notified?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not Yet Notified?": {
+      "main": [
+        [
+          {
+            "node": "Get Staff",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Staff": {
+      "main": [
+        [
+          {
+            "node": "Build Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Notification": {
+      "main": [
+        [
+          {
+            "node": "Whatsapp Enabled?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Whatsapp Enabled?": {
+      "main": [
+        [
+          {
+            "node": "Send Whatsapp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Simulated",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Simulated": {
+      "main": [
+        [
+          {
+            "node": "Log Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Whatsapp": {
+      "main": [
+        [
+          {
+            "node": "Mark Sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Sent": {
+      "main": [
+        [
+          {
+            "node": "Log Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Failed": {
+      "main": [
+        [
+          {
+            "node": "Log Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "EfS2TbtJQOrkClW6",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "8a40d9fd-1fe9-4889-a111-04d90e65d146",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "397c48173b488f4880ea7a26b78f06dc5b26a198706fe61b4a7b188adc04f8f9"
+  },
+  "nodeGroups": [],
+  "id": "X64Swgt9PgHcy0MU",
+  "tags": []
+}

@@ -1,0 +1,553 @@
+{
+  "name": "WF1 - Job completion",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "job-completed",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "7dc96a68-a308-45fd-8247-087ca91985d2",
+      "name": "Webhook",
+      "webhookId": "b7dd2160-b713-49d1-8576-c72079f79d58",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "doi0B6nW6Vrp00Kk",
+          "name": "Autocare Webhook Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || {};\nconst uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nif (!uuid.test(b.job_id || '') || typeof b.idempotency_key !== 'string' || !b.idempotency_key) {\n  throw new Error('Invalid payload');\n}\nreturn [{ json: { job_id: b.job_id, idempotency_key: b.idempotency_key } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "7e64b68a-b674-43ad-86c8-56b95c45bd52",
+      "name": "Validate Input"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "getAll",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "service_jobs",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.job_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "ad509080-5be8-4e1e-8b7e-07bf2197bf93",
+      "name": "Get Job",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "getAll",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "feedback_requests",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "job_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Validate Input').first().json.job_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "6c33d8f8-d62c-4096-bf68-a34f1a94dffa",
+      "name": "Get Existing Request",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ac2d345a-4d75-4627-a555-52b005f5f832",
+              "leftValue": "={{ $('Get Job').first().json.status === 'completed' && !$json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        0
+      ],
+      "id": "65203528-ab23-4ce5-8661-28f4e2162723",
+      "name": "Should Create Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst job = $('Get Job').first().json;\nconst token = crypto.randomBytes(32).toString('hex');\nconst tokenHash = crypto.createHash('sha256').update(token).digest('hex');\nconst expires = new Date(Date.now() + 168 * 3600 * 1000).toISOString();\nreturn [{ json: {\n  token, token_hash: tokenHash, expires_at: expires,\n  organisation_id: job.organisation_id, branch_id: job.branch_id,\n  customer_id: job.customer_id, job_id: job.id,\n  idempotency_key: $('Validate Input').first().json.idempotency_key\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "c0f4ecd0-a34b-47e6-8ec7-b1e27092c061",
+      "name": "Generate Token"
+    },
+    {
+      "parameters": {
+        "jsCode": "const t = $('Generate Token').first().json;\nconst link = `https://apex-autocare-insight.lovable.app/submit/${t.token}`;\nreturn [{ json: {\n  organisation_id: t.organisation_id,\n  job_id: t.job_id,\n  request_id: $json.id,\n  message: `Thanks for visiting Apex AutoCare. Tell us how it went: ${link}`,\n  link\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        -160
+      ],
+      "id": "867950af-12b9-448b-926c-a8dd85674286",
+      "name": "Build Simulated Message"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "feedback_requests",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "organisation_id",
+              "fieldValue": "={{ $json.organisation_id }}"
+            },
+            {
+              "fieldId": "branch_id",
+              "fieldValue": "={{ $json.branch_id }}"
+            },
+            {
+              "fieldId": "customer_id",
+              "fieldValue": "={{ $json.customer_id }}"
+            },
+            {
+              "fieldId": "job_id",
+              "fieldValue": "={{ $json.job_id }}"
+            },
+            {
+              "fieldId": "token_hash",
+              "fieldValue": "={{ $json.token_hash }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "sent"
+            },
+            {
+              "fieldId": "idempotency_key",
+              "fieldValue": "={{ $json.idempotency_key }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $json.expires_at }}"
+            },
+            {
+              "fieldId": "sent_at",
+              "fieldValue": "={{ $now.toISO() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        -96
+      ],
+      "id": "55d2017a-43a3-469e-8de1-2a6a50ae74e1",
+      "name": "Create Feedback Request",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "workflow_events",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "organisation_id",
+              "fieldValue": "={{ $json.organisation_id }}"
+            },
+            {
+              "fieldId": "workflow_name",
+              "fieldValue": "WF1 - Job Completion"
+            },
+            {
+              "fieldId": "event_type",
+              "fieldValue": "feedback_request_created"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "succeeded"
+            },
+            {
+              "fieldId": "entity_type",
+              "fieldValue": "feedback_request"
+            },
+            {
+              "fieldId": "entity_id",
+              "fieldValue": "={{ $json.request_id }}"
+            },
+            {
+              "fieldId": "idempotency_key",
+              "fieldValue": "={{ $('Generate Token').first().json.idempotency_key }}"
+            },
+            {
+              "fieldId": "payload",
+              "fieldValue": "={{ { simulated_message: $json.message } }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        -176
+      ],
+      "id": "e82b7cf0-d07b-4017-b909-fc26df6d2df7",
+      "name": "Log Success",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "workflow_events",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "organisation_id",
+              "fieldValue": "={{ $('Get Job').first().json.organisation_id }}"
+            },
+            {
+              "fieldId": "workflow_name",
+              "fieldValue": "WF1 - Job Completion"
+            },
+            {
+              "fieldId": "event_type",
+              "fieldValue": "job_completion"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "skipped_duplicate"
+            },
+            {
+              "fieldId": "entity_type",
+              "fieldValue": "service_job"
+            },
+            {
+              "fieldId": "entity_id",
+              "fieldValue": "={{ $('Validate Input').first().json.job_id }}"
+            },
+            {
+              "fieldId": "idempotency_key",
+              "fieldValue": "={{ $('Validate Input').first().json.idempotency_key }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        96
+      ],
+      "id": "0f455ec1-aee7-43a2-8ef8-9bed0a75877f",
+      "name": "Log Duplicate",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "workflow_events",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "workflow_name",
+              "fieldValue": "WF1 - Job Completion"
+            },
+            {
+              "fieldId": "event_type",
+              "fieldValue": "feedback_request_failed"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "failed"
+            },
+            {
+              "fieldId": "entity_type",
+              "fieldValue": "service_job"
+            },
+            {
+              "fieldId": "entity_id",
+              "fieldValue": "={{ $('Validate Input').first().json.job_id }}"
+            },
+            {
+              "fieldId": "error_message",
+              "fieldValue": "={{ $json.error?.message ?? 'Create request failed' }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "59ae7be6-6554-4020-89f1-699664e14489",
+      "name": "Log Failure",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "only1precy.app.n8n.cloud",
+            "user-agent": "Deno/2.1.4 (variant; SupabaseEdgeRuntime/1.79.1; ref=fhffgncxwgfarlwesjwl)",
+            "content-length": "119",
+            "accept": "*/*",
+            "accept-encoding": "gzip, br",
+            "accept-language": "*",
+            "cdn-loop": "cloudflare; loops=1; subreqs=1",
+            "cf-connecting-ip": "2a05:d01c:76e:7908:54b:5d61:5ce7:bdf",
+            "cf-ew-via": "15",
+            "cf-ipcountry": "GB",
+            "cf-ray": "a62119520d0e6439-LHR",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "cf-worker": "n8n.cloud",
+            "content-type": "application/json",
+            "traceparent": "00-01a226f50dda7141b8f0b650455a11c8-c0ff845b1d9b86d7-01",
+            "x-forwarded-for": "2a05:d01c:76e:7908:54b:5d61:5ce7:bdf, 172.69.195.218",
+            "x-forwarded-host": "only1precy.app.n8n.cloud",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "traefik-prod-users-gwc-4-6fdcf8f7db-xcvvl",
+            "x-is-trusted": "yes",
+            "x-real-ip": "2a05:d01c:76e:7908:54b:5d61:5ce7:bdf",
+            "x-webhook-secret": "bhiYm0ZOpcE9IGJHstazR5nXxT2rNeB3q8VSlKjC"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "job_id": "66666666-0000-0000-0000-000000000001",
+            "idempotency_key": "job-complete-66666666-0000-0000-0000-000000000001"
+          },
+          "webhookUrl": "https://only1precy.app.n8n.cloud/webhook/job-completed",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Input": {
+      "main": [
+        [
+          {
+            "node": "Get Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Job": {
+      "main": [
+        [
+          {
+            "node": "Get Existing Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Existing Request": {
+      "main": [
+        [
+          {
+            "node": "Should Create Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Create Request": {
+      "main": [
+        [
+          {
+            "node": "Generate Token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Token": {
+      "main": [
+        [
+          {
+            "node": "Create Feedback Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Feedback Request": {
+      "main": [
+        [
+          {
+            "node": "Build Simulated Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Simulated Message": {
+      "main": [
+        [
+          {
+            "node": "Log Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "EfS2TbtJQOrkClW6",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "daffc599-7cab-4238-8682-82cf3405baf9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "397c48173b488f4880ea7a26b78f06dc5b26a198706fe61b4a7b188adc04f8f9"
+  },
+  "nodeGroups": [],
+  "id": "IhJDk62PBmoMueB7",
+  "tags": []
+}

@@ -1,0 +1,1062 @@
+{
+  "name": "WF3 - Routing",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "route-feedback",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        80
+      ],
+      "id": "dfa96f0b-98d7-44aa-bd3e-6050baabbdd6",
+      "name": "Webhook",
+      "webhookId": "a598ee3b-93e4-4282-9d82-c31eee526b90",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "doi0B6nW6Vrp00Kk",
+          "name": "Autocare Webhook Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || {};\nconst uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nif (!uuid.test(b.feedback_id || '') || typeof b.idempotency_key !== 'string' || !b.idempotency_key) {\n  throw new Error('Invalid payload');\n}\nreturn [{ json: { feedback_id: b.feedback_id, idempotency_key: b.idempotency_key } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        80
+      ],
+      "id": "b974f647-1513-4c4f-9a6e-fd46067a6c78",
+      "name": "Validate Input"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "getAll",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "feedback",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.feedback_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        80
+      ],
+      "id": "3486c1ec-401b-48d4-b2fb-55729fa5c66c",
+      "name": "Get Feedback",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "getAll",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "sentiment_analyses",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "feedback_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Get Feedback').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        80
+      ],
+      "id": "454c5bf7-4ffd-4c58-84a0-15b9e648a1f9",
+      "name": "Get Analysis",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "getAll",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "customer_negative_history",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "customer_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Get Feedback').first().json.customer_id }}"
+            },
+            {
+              "keyName": "feedback_id",
+              "condition": "neq",
+              "keyValue": "={{ $('Get Feedback').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        896,
+        80
+      ],
+      "id": "4dacde71-11e4-4971-b22b-7eefe976148b",
+      "name": "Get History",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "getAll",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "scoring_config",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "organisation_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Get Feedback').first().json.organisation_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        80
+      ],
+      "id": "d43b2d74-4cb3-44aa-abcd-4e8458e9d609",
+      "name": "Get Config",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const fb = $('Get Feedback').first().json;\nconst cfg = Object.assign({ min_confidence: 0.70, positive_min_sentiment: 65, alert_min_severity: 80 },\n  $('Get Config').first().json);\nconst analyses = $('Get Analysis').all().map(i => i.json).filter(x => x.id)\n  .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));\nconst a = analyses[0];\n\n// Only THIS customer's earlier negative feedback, excluding the current one\nconst hist = $('Get History').all().map(i => i.json)\n  .filter(x => x.feedback_id && x.customer_id === fb.customer_id && x.feedback_id !== fb.id);\n\nconst out = {\n  feedback_id: fb.id, organisation_id: fb.organisation_id, branch_id: fb.branch_id,\n  customer_id: fb.customer_id, idempotency_key: $('Validate Input').first().json.idempotency_key,\n  route: '', queue: null, priority: 'normal', escalation_reason: null,\n  processing_status: 'routed', alert_type: null, needs_draft: false,\n  severity_score: a ? a.severity_score : null, review_reason: null\n};\n\nif (!['analysed', 'needs_review'].includes(fb.processing_status)) { out.route = 'skip'; return [{ json: out }]; }\n\nif (!a || a.is_valid === false) {\n  Object.assign(out, { route: 'human_review', queue: 'human_review', processing_status: 'needs_review',\n    review_reason: 'AI output missing or invalid: ' + (a?.validation_error || 'no analysis found') });\n} else if (a.confidence < cfg.min_confidence) {\n  Object.assign(out, { route: 'human_review', queue: 'human_review', processing_status: 'needs_review',\n    review_reason: `Low confidence (${a.confidence} < ${cfg.min_confidence})` });\n} else if (a.polarity === 'positive' && a.sentiment_score >= cfg.positive_min_sentiment) {\n  Object.assign(out, { route: 'positive', queue: 'ready_to_post' });\n} else if (a.polarity === 'negative') {\n  out.needs_draft = true;\n  if (hist.length > 0) {\n    const unresolved = hist.filter(h => h.resolution_status !== 'resolved').length;\n    const latest = hist.map(h => h.submitted_at).sort().pop().slice(0, 10);\n    Object.assign(out, { route: 'repeat_negative', queue: 'escalated', priority: 'urgent',\n      alert_type: 'repeat_negative',\n      escalation_reason: `Repeat negative customer: ${hist.length} previous negative feedback (latest ${latest}), ${unresolved} unresolved.` });\n  } else if (a.severity_score >= cfg.alert_min_severity) {\n    Object.assign(out, { route: 'severe_negative', queue: 'private', priority: 'urgent',\n      alert_type: 'severe_complaint', escalation_reason: `Severe complaint (severity ${a.severity_score}).` });\n  } else {\n    Object.assign(out, { route: 'mild_negative', queue: 'private',\n      priority: a.severity_band === 'serious' ? 'high' : 'normal' });\n  }\n} else {\n  Object.assign(out, { route: 'human_review', queue: 'human_review', processing_status: 'needs_review',\n    review_reason: `Unclear classification (${a.polarity}, sentiment ${a.sentiment_score})` });\n}\nreturn [{ json: out }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        80
+      ],
+      "id": "4c5be752-07a6-4009-aea3-156a8f8d1fb4",
+      "name": "Decide Route"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "45f752df-4784-45a6-b214-82d84498500b",
+              "leftValue": "={{ $json.route === 'skip' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1568,
+        80
+      ],
+      "id": "8938dead-827f-4469-9f6f-539072d564e7",
+      "name": "Already Routed?"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "workflow_events",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "organisation_id",
+              "fieldValue": "={{ $json.organisation_id }}"
+            },
+            {
+              "fieldId": "workflow_name",
+              "fieldValue": "WF3 - Routing"
+            },
+            {
+              "fieldId": "event_type",
+              "fieldValue": "feedback_routing"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "skipped_duplicate"
+            },
+            {
+              "fieldId": "entity_type",
+              "fieldValue": "feedback"
+            },
+            {
+              "fieldId": "entity_id",
+              "fieldValue": "={{ $json.feedback_id }}"
+            },
+            {
+              "fieldId": "idempotency_key",
+              "fieldValue": "={{ $json.idempotency_key }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        -16
+      ],
+      "id": "e672120e-2c68-430b-96c4-726ae8f34380",
+      "name": "Log Duplicate",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "update",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "feedback",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.feedback_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "queue",
+              "fieldValue": "={{ $json.queue }}"
+            },
+            {
+              "fieldId": "priority",
+              "fieldValue": "={{ $json.priority }}"
+            },
+            {
+              "fieldId": "escalation_reason",
+              "fieldValue": "={{ $json.escalation_reason }}"
+            },
+            {
+              "fieldId": "processing_status",
+              "fieldValue": "={{ $json.processing_status }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        176
+      ],
+      "id": "b1034d18-5ecd-4f8f-8050-7c1047ad6dee",
+      "name": "Update Feedback",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "5d2cf82f-e0aa-4ed5-8273-f68558ffa6f5",
+              "leftValue": "={{ $('Decide Route').first().json.needs_draft }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2016,
+        -192
+      ],
+      "id": "dfc42ea0-6bdf-458a-bea7-6c51738cac3a",
+      "name": "Needs Draft?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1e1f81d5-446f-4e9d-88a9-abbed380d9d7",
+              "leftValue": "={{ !!$('Decide Route').first().json.alert_type }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2240,
+        128
+      ],
+      "id": "6527257d-0e85-4247-af2d-68c624e8cacf",
+      "name": "Needs Alert?"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "workflow_events",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "organisation_id",
+              "fieldValue": "={{ $('Decide Route').first().json.organisation_id }}"
+            },
+            {
+              "fieldId": "workflow_name",
+              "fieldValue": "WF3 - Routing"
+            },
+            {
+              "fieldId": "event_type",
+              "fieldValue": "feedback_routed"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "succeeded"
+            },
+            {
+              "fieldId": "entity_type",
+              "fieldValue": "feedback"
+            },
+            {
+              "fieldId": "entity_id",
+              "fieldValue": "={{ $('Decide Route').first().json.feedback_id }}"
+            },
+            {
+              "fieldId": "idempotency_key",
+              "fieldValue": "={{ $('Decide Route').first().json.idempotency_key }}"
+            },
+            {
+              "fieldId": "payload",
+              "fieldValue": "={{ { route: $('Decide Route').first().json.route } }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        464
+      ],
+      "id": "526f5fe5-938e-47b3-bd7e-734dc5d16901",
+      "name": "Log Routed",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "getAll",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "customers",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Decide Route').first().json.customer_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        -192
+      ],
+      "id": "6780207b-a82d-49c3-9b95-2f22aab4218d",
+      "name": "Get Customer",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $('Decide Route').first().json;\nconst c = $('Get Customer').first().json;\nconst fb = $('Get Feedback').first().json;\nconst a = $('Get Analysis').all().map(i => i.json)\n  .filter(x => x.id && x.is_valid !== false)\n  .sort((x, y) => new Date(y.created_at) - new Date(x.created_at))[0] || {};\nconst first = (c.full_name || 'there').split(' ')[0];\nconst point = (a.main_point || fb.comment || '').replace(/[.!?]+$/, '');\nconst themes = Array.isArray(a.themes) && a.themes.length ? ` (${a.themes.join(', ')})` : '';\n\nlet opening;\nif (d.route === 'repeat_negative') {\n  opening = `Hi ${first}, thank you for contacting us again. You told us: \"${point}\"${themes}. We can see you raised a concern with us before, so a manager is now reviewing your case personally.`;\n} else if (d.route === 'severe_negative') {\n  opening = `Hi ${first}, thank you for telling us. You described: \"${point}\"${themes}. This is serious, and a manager has been informed so it is looked at promptly.`;\n} else {\n  opening = `Hi ${first}, thank you for your feedback. You mentioned: \"${point}\"${themes}. That is not the experience we want you to have.`;\n}\nconst closing = `We would like to understand exactly what happened and talk through next steps with you. Please reply to this message or contact the branch directly.\\n\\nKind regards,\\nThe Apex AutoCare team`;\nreturn [{ json: {\n  organisation_id: d.organisation_id, feedback_id: d.feedback_id,\n  draft_text: `${opening}\\n\\n${closing}`\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        -192
+      ],
+      "id": "413a4d82-9370-43d9-81aa-47b5bccb6c91",
+      "name": "Build Draft"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "workflow_events",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "organisation_id",
+              "fieldValue": "={{ $('Decide Route').first().json.organisation_id }}"
+            },
+            {
+              "fieldId": "workflow_name",
+              "fieldValue": "WF3 - Routing"
+            },
+            {
+              "fieldId": "event_type",
+              "fieldValue": "routing_action_failed"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "failed"
+            },
+            {
+              "fieldId": "entity_type",
+              "fieldValue": "feedback"
+            },
+            {
+              "fieldId": "entity_id",
+              "fieldValue": "={{ $('Decide Route').first().json.feedback_id }}"
+            },
+            {
+              "fieldId": "error_message",
+              "fieldValue": "={{ $json.error?.message ?? 'Routing action failed' }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2912,
+        176
+      ],
+      "id": "39557245-2d07-4089-a0e8-c45cdc00cf70",
+      "name": "Log Action Failure",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "response_drafts",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "organisation_id",
+              "fieldValue": "={{ $json.organisation_id }}"
+            },
+            {
+              "fieldId": "feedback_id",
+              "fieldValue": "={{ $json.feedback_id }}"
+            },
+            {
+              "fieldId": "draft_text",
+              "fieldValue": "={{ $json.draft_text }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "draft"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2688,
+        -192
+      ],
+      "id": "004e3818-1451-4f57-8a7c-8a3072fb06fd",
+      "name": "Create Draft",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "manager_alerts",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "organisation_id",
+              "fieldValue": "={{ $('Decide Route').first().json.organisation_id }}"
+            },
+            {
+              "fieldId": "feedback_id",
+              "fieldValue": "={{ $('Decide Route').first().json.feedback_id }}"
+            },
+            {
+              "fieldId": "branch_id",
+              "fieldValue": "={{ $('Decide Route').first().json.branch_id }}"
+            },
+            {
+              "fieldId": "customer_id",
+              "fieldValue": "={{ $('Decide Route').first().json.customer_id }}"
+            },
+            {
+              "fieldId": "alert_type",
+              "fieldValue": "={{ $('Decide Route').first().json.alert_type }}"
+            },
+            {
+              "fieldId": "severity_score",
+              "fieldValue": "={{ $('Decide Route').first().json.severity_score }}"
+            },
+            {
+              "fieldId": "reason",
+              "fieldValue": "={{ $('Decide Route').first().json.escalation_reason }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "open"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2464,
+        128
+      ],
+      "id": "d950e8f6-0d1e-4e6b-bc87-89711e81d038",
+      "name": "Create Alert",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "cef2ca21-3e71-4b16-b7b7-2000daad337c",
+              "leftValue": "={{ $('Decide Route').first().json.route === 'human_review' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2464,
+        320
+      ],
+      "id": "3b8394a3-e573-40aa-bb0a-75254e2a20d5",
+      "name": "Needs Review?"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "human_reviews",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "organisation_id",
+              "fieldValue": "={{ $('Decide Route').first().json.organisation_id }}"
+            },
+            {
+              "fieldId": "feedback_id",
+              "fieldValue": "={{ $('Decide Route').first().json.feedback_id }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "pending"
+            },
+            {
+              "fieldId": "reason",
+              "fieldValue": "={{ $('Decide Route').first().json.review_reason }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2688,
+        320
+      ],
+      "id": "7bf937b4-8f43-41dd-80a7-377364a8d844",
+      "name": "Create Human Review",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://only1precy.app.n8n.cloud/webhook/notify-manager",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { alert_id: $json.id, idempotency_key: 'notify-' + $json.id } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2688,
+        0
+      ],
+      "id": "ca9f38cd-5899-4629-b8e1-024de7788836",
+      "name": "Notify Manager",
+      "retryOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "doi0B6nW6Vrp00Kk",
+          "name": "Autocare Webhook Secret"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "content": "# **WF3: Routing**\n### **Decides where each feedback goes.**\n\n- ### **Positive:** ready-to-post queue\n- ### **Mild:** private queue + draft\n- ### **Severe:** draft + manager alert\n- ### **Repeat:** escalated, always\n- ### **Unclear:** human review",
+        "height": 288,
+        "width": 848
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        944,
+        -336
+      ],
+      "typeVersion": 1,
+      "id": "4847424d-3cf7-45c4-9949-287af5ba1c9b",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "only1precy.app.n8n.cloud",
+            "user-agent": "n8n",
+            "content-length": "117",
+            "accept": "application/json,text/html,application/xhtml+xml,application/xml,text/*;q=0.9, image/*;q=0.8, */*;q=0.7",
+            "accept-encoding": "gzip, br",
+            "cdn-loop": "cloudflare; loops=1; subreqs=1",
+            "cf-connecting-ip": "4.182.212.136",
+            "cf-ew-via": "15",
+            "cf-ipcountry": "DE",
+            "cf-ray": "a62519f1ad02f82d-FRA",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "cf-worker": "n8n.cloud",
+            "content-type": "application/json",
+            "x-forwarded-for": "4.182.212.136, 104.23.122.22",
+            "x-forwarded-host": "only1precy.app.n8n.cloud",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "traefik-prod-users-gwc-4-6fdcf8f7db-xcvvl",
+            "x-is-trusted": "yes",
+            "x-real-ip": "4.182.212.136",
+            "x-webhook-secret": "bhiYm0ZOpcE9IGJHstazR5nXxT2rNeB3q8VSlKjC"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "feedback_id": "cd3b7b8b-9596-4b1d-9b8d-16bf2d704033",
+            "idempotency_key": "route-cd3b7b8b-9596-4b1d-9b8d-16bf2d704033"
+          },
+          "webhookUrl": "https://only1precy.app.n8n.cloud/webhook/route-feedback",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Input": {
+      "main": [
+        [
+          {
+            "node": "Get Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Feedback": {
+      "main": [
+        [
+          {
+            "node": "Get Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Analysis": {
+      "main": [
+        [
+          {
+            "node": "Get History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get History": {
+      "main": [
+        [
+          {
+            "node": "Get Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Config": {
+      "main": [
+        [
+          {
+            "node": "Decide Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide Route": {
+      "main": [
+        [
+          {
+            "node": "Already Routed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already Routed?": {
+      "main": [
+        [
+          {
+            "node": "Log Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Feedback": {
+      "main": [
+        [
+          {
+            "node": "Needs Draft?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Needs Alert?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Needs Review?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log Routed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Draft?": {
+      "main": [
+        [
+          {
+            "node": "Get Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Customer": {
+      "main": [
+        [
+          {
+            "node": "Build Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Draft": {
+      "main": [
+        [
+          {
+            "node": "Create Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Alert?": {
+      "main": [
+        [
+          {
+            "node": "Create Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Review?": {
+      "main": [
+        [
+          {
+            "node": "Create Human Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Draft": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Log Action Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Alert": {
+      "main": [
+        [
+          {
+            "node": "Notify Manager",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Action Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Human Review": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Log Action Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Manager": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Log Action Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "EfS2TbtJQOrkClW6",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "6a015cbc-6883-4ba9-ac10-6b56d7e4e59c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "397c48173b488f4880ea7a26b78f06dc5b26a198706fe61b4a7b188adc04f8f9"
+  },
+  "nodeGroups": [],
+  "id": "SaHsaJ2LRnvSkgBI",
+  "tags": []
+}

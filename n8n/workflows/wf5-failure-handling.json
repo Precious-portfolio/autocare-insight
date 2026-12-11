@@ -1,0 +1,413 @@
+{
+  "name": "WF5 - Failure Handling",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -304,
+        0
+      ],
+      "id": "62539baf-258a-49c4-b883-501b5e45f09c",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "workflow_events",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "workflow_name",
+              "fieldValue": "={{ $json.workflow.name }}"
+            },
+            {
+              "fieldId": "event_type",
+              "fieldValue": "n8n_execution_failed"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "failed"
+            },
+            {
+              "fieldId": "error_message",
+              "fieldValue": "={{ $json.execution.error.message }}"
+            },
+            {
+              "fieldId": "payload",
+              "fieldValue": "={{ { execution_id: $json.execution.id, node: $json.execution.lastNodeExecuted } }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        0
+      ],
+      "id": "2abd921e-8ac9-4ac3-963f-ec9dab35c677",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -304,
+        320
+      ],
+      "id": "acd25c1d-52a3-492d-8fcf-93e39ecb5935",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "21c5048e-e6f1-405b-a114-2b674216c3d2",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        144,
+        320
+      ],
+      "id": "af5c5d60-ab9f-4893-bf39-9b435e33cea8",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "getAll",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "feedback",
+        "returnAll": true,
+        "filterType": "string",
+        "filterString": "processing_status=eq.received"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        320
+      ],
+      "id": "4d334083-3eff-406a-9379-63fe552004c7",
+      "name": "Get Stuck Feedback",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.id);\nconst cutoff = Date.now() - 10 * 60 * 1000;\nconst eligible = rows.filter(r => new Date(r.submitted_at).getTime() < cutoff && (r.retry_count ?? 0) < 3);\nreturn eligible.slice(0, 10).map(r => ({ json: r }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        368,
+        320
+      ],
+      "id": "96149c75-bcc1-460f-8d82-9f2247330917",
+      "name": "Filter Old and Limit"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "update",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "feedback",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "retry_count",
+              "fieldValue": "={{ ($json.retry_count ?? 0) + 1 }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        592,
+        320
+      ],
+      "id": "041f57ac-bc5b-447b-b7d5-b6fd580d3eff",
+      "name": "Increment Retry",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://only1precy.app.n8n.cloud/webhook/feedback-submitted",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { feedback_id: $('Filter Old and Limit').item.json.id, idempotency_key: 'feedback-' + $('Filter Old and Limit').item.json.id } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        816,
+        320
+      ],
+      "id": "f9b0f6d8-0ea2-41ef-81d9-e06a9dd1e5f4",
+      "name": "Retry Analysis",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "doi0B6nW6Vrp00Kk",
+          "name": "Autocare Webhook Secret"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "workflow_events",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "workflow_name",
+              "fieldValue": "WF5 - Failure Handling"
+            },
+            {
+              "fieldId": "event_type",
+              "fieldValue": "feedback_retried"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "retried"
+            },
+            {
+              "fieldId": "entity_type",
+              "fieldValue": "feedback"
+            },
+            {
+              "fieldId": "entity_id",
+              "fieldValue": "={{ $('Filter Old and Limit').item.json.id }}"
+            },
+            {
+              "fieldId": "attempt",
+              "fieldValue": "={{ ($('Filter Old and Limit').item.json.retry_count ?? 0) + 1 }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        224
+      ],
+      "id": "8bd12d8c-aa36-4c04-b6cc-9a7c0bfe6807",
+      "name": "Log Retry",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "update",
+        "projectRef": "fhffgncxwgfarlwesjwl",
+        "tableId": "feedback",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Filter Old and Limit').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "processing_status",
+              "fieldValue": "failed"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        416
+      ],
+      "id": "eb54ec4f-5677-4a83-92dd-0ca3340bdb0c",
+      "name": "Flag Exhausted",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "SHBugFoK9HbUtmts",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Stuck Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Stuck Feedback": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Filter Old and Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Old and Limit": {
+      "main": [
+        [
+          {
+            "node": "Increment Retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Increment Retry": {
+      "main": [
+        [
+          {
+            "node": "Retry Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry Analysis": {
+      "main": [
+        [
+          {
+            "node": "Log Retry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Flag Exhausted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Retry": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "20a36d72-c14d-4747-bc1c-d81650dfbf76",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "397c48173b488f4880ea7a26b78f06dc5b26a198706fe61b4a7b188adc04f8f9"
+  },
+  "nodeGroups": [],
+  "id": "EfS2TbtJQOrkClW6",
+  "tags": []
+}

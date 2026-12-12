@@ -66,6 +66,7 @@ Full diagrams: [docs/architecture.md](docs/architecture.md)
 - [Architecture](docs/architecture.md)
 - [Testing](docs/testing.md)
 - [Limitations](docs/limitations.md)
+- [Case study](docs/case-study.md)
 
 ## Setup
 

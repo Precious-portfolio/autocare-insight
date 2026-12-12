@@ -70,7 +70,7 @@ Full diagrams: [docs/architecture.md](docs/architecture.md)
 
 ## Setup
 
-Requires free accounts for Supabase, n8n Cloud and Lovable. Run the SQL in `supabase/migrations/` in the Supabase SQL Editor, deploy the Edge Functions in `supabase/functions/`, import the workflows from `n8n/workflows/`, and set the secrets listed in the docs. Never commit keys.
+Requires free accounts for Supabase, n8n Cloud and Lovable. Run the SQL in `supabase/migrations/` in the Supabase SQL Editor, deploy the Edge Functions in `supabase/functions/`, import the workflows from `n8n/workflows/`, and set the secrets listed in `.env.example`. Never commit keys.
 
 ## Scope and limitations
 

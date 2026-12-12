@@ -108,8 +108,8 @@ export function DashboardPage() {
         <Card className="min-w-0 rounded-md border-border/80 shadow-none xl:col-span-7">
           <ChartTitle title="Feedback trends" subtitle="Review volume and average sentiment over time" action={<span className="rounded border px-2 py-1 text-[10px] text-muted-foreground">Last 30 days</span>} />
           <div className="grid grid-cols-2 gap-4 px-5 pb-2 pt-3">
-            <div><span className="text-[11px] text-muted-foreground">Reviews received</span><div className="mt-1 flex items-baseline gap-2"><span className="text-xl font-semibold tabular-nums">284</span><span className="text-[11px] font-medium text-positive">+12.8%</span></div></div>
-            <div><span className="text-[11px] text-muted-foreground">Sentiment score</span><div className="mt-1 flex items-baseline gap-2"><span className="text-xl font-semibold tabular-nums">78<span className="text-sm text-muted-foreground">/100</span></span><span className="text-[11px] font-medium text-positive">+2.1%</span></div></div>
+            <div><span className="text-[11px] text-muted-foreground">Reviews received</span><div className="mt-1 flex items-baseline gap-2"><span className="text-xl font-semibold tabular-nums">{stats.totalFeedback}</span><span className="text-[11px] font-medium text-positive">+12.8%</span></div></div>
+            <div><span className="text-[11px] text-muted-foreground">Sentiment score</span><div className="mt-1 flex items-baseline gap-2"><span className="text-xl font-semibold tabular-nums">{stats.averageSentiment}<span className="text-sm text-muted-foreground">/100</span></span><span className="text-[11px] font-medium text-positive">+2.1%</span></div></div>
           </div>
           <div className="h-[220px] w-full px-3 pb-3">
             <ResponsiveContainer width="100%" height="100%">
@@ -137,7 +137,7 @@ export function DashboardPage() {
               </ResponsiveContainer>
             </div>
             <div className="space-y-5">
-              <div><div className="text-[22px] font-semibold tabular-nums">284</div><div className="text-[11px] text-muted-foreground">Total reviews</div></div>
+              <div><div className="text-[22px] font-semibold tabular-nums">{stats.totalFeedback}</div><div className="text-[11px] text-muted-foreground">Total reviews</div></div>
               {stats.sentimentDistribution.map((entry, index) => <div key={entry.name} className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 text-xs text-muted-foreground"><span className="size-2 rounded-full" style={{ backgroundColor: sentimentColors[index] }} />{entry.name}</span><span className="text-xs font-semibold tabular-nums">{Math.round((entry.value / stats.totalFeedback) * 100)}%</span></div>)}
             </div>
           </div>

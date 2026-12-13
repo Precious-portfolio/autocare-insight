@@ -10,7 +10,7 @@ All results below come from runs against the deployed system: Lovable (published
 
 | Test ID | Scenario | Expected Result | Actual Result | Status | Evidence |
 |---|---|---|---|---|---|
-| TC01 | Job completion creates a feedback request | One request and a hashed token per completed job | Request created, link generated | Pass | `link-generated.png` |
+| TC01 | Job completion creates a feedback request | One request and a hashed token per completed job | Request created, link generated | Pass | [link-generated.png](../screenshots/link-generated.png) |
 | TC02 | Duplicate job completion | No second request; `skipped_duplicate` logged | Still one request; duplicate logged | Pass | `duplicate-job-completion.png` |
 | TC03 | Positive feedback | `ready_to_post`, no draft, no alert | As expected | Pass | `positive-feedback.png` |
 | TC04 | First-time mild negative | `private`, 1 draft, 0 alerts | As expected | Pass | `mild-negative.png` |

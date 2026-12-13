@@ -19,12 +19,12 @@ All results below come from runs against the deployed system: Lovable (published
 | TC07 | Uncertain feedback | `human_review`, 1 review record | As expected | Pass | [human-review.png](../screenshots/human-review.png) |
 | TC08 | Invalid AI output | Rejected, `is_valid=false`, sent to human review | Rejected, `needs_review` | Pass | [invalid-output1.png](../screenshots/invalid-output1.png), [invalid-output2.png](../screenshots/invalid-output2.png) | 
 | TC09 | AI or processing failure | Failure logged, feedback kept, then recovered | Failure logged, feedback kept, recovered by the retry sweep | Pass | [14-tc09-failure-logged.png](../screenshots/14-tc09-failure-logged.png), [14b-tc09-recovered.png](../screenshots/14b-tc09-recovered.png) |
-| TC10 | Notification failure | Failure recorded | Failed `manager_notified` events logged | Pass | `15-tc10-notification-failed.png` |
-| TC11 | Branch managers cannot see other branches | Only own branch data | Northside and Riverside managers saw only their own branch | Pass | `17-tc11-northside.png`, `17-tc11-riverside.png` |
-| TC12 | Public cannot read private records | Rejected, no rows | 401 on `feedback`, `customers`, `manager_alerts` | Pass | `18-tc12-public-denied.png` |
-| TC13 | Expired token rejected | 410 `link_expired` | 410 returned | Pass | `16b-tc13-expired.png` |
-| TC14 | Duplicate submission blocked | 409 `already_submitted` | 409 returned | Pass | `i6-tc14-duplicate.png` |
-| TC15 | Invalid webhook secret rejected | 403 | 403 returned | Pass | `16c-tc15-403.png` |
+| TC10 | Notification failure | Failure recorded | Failed `manager_notified` events logged | Pass | [15-tc10-notification-failed.png](../screenshots/15-tc10-notification-failed.png) |
+| TC11 | Branch managers cannot see other branches | Only own branch data | Northside and Riverside managers saw only their own branch | Pass | [17-tc11-northside.png](../screenshots/17-tc11-northside.png), [17-tc11-riverside.png](../screenshots/17-tc11-riverside.png) |
+| TC12 | Public cannot read private records | Rejected, no rows | 401 on `feedback`, `customers`, `manager_alerts` | Pass | [18-tc12-public-denied.png](../screenshots/18-tc12-public-denied.png) |
+| TC13 | Expired token rejected | 410 `link_expired` | 410 returned | Pass | [16b-tc13-expired.png](../screenshots/16b-tc13-expired.png) |
+| TC14 | Duplicate submission blocked | 409 `already_submitted` | 409 returned | Pass | [16-tc14-duplicate.png](../screenshots/16-tc14-duplicate.png) |
+| TC15 | Invalid webhook secret rejected | 403 | 403 returned | Pass | [16c-tc15-403.png](../screenshots/16c-tc15-403.png) |
 
 ## Bugs found during testing
 
